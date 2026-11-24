@@ -27,6 +27,11 @@ def parse_args() -> argparse.Namespace:
     """Parse command-line arguments."""
     parser = argparse.ArgumentParser(description="Chatbot")
     parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
+    parser.add_argument(
+        "--working-directory",
+        default=".",
+        help="Working directory for file operations (default: current directory)",
+    )
     return parser.parse_args()
 
 
@@ -56,11 +61,12 @@ def handle_tool_calls(
     message: Any,
     messages: List[Dict[str, Any]],
     verbose: bool,
+    working_directory: str = ".",
 ) -> None:
     """Process tool calls from the assistant message and append results."""
     for tool_call in message.tool_calls:
         function_args = json.loads(tool_call.function.arguments or "{}")
-        result_message = call_function(tool_call, verbose)
+        result_message = call_function(tool_call, verbose, working_directory)
         messages.append(result_message)
 
         if not result_message.get("content"):
@@ -76,6 +82,7 @@ def run_conversation_turn(
     verbose: bool,
     rate_limiter: RateLimiter,
     start_time: float,
+    working_directory: str = ".",
 ) -> bool:
     """
     Run a single turn of the agent loop.
@@ -106,7 +113,7 @@ def run_conversation_turn(
         messages.append(message)
 
         if message.tool_calls:
-            handle_tool_calls(message, messages, verbose)
+            handle_tool_calls(message, messages, verbose, working_directory)
         else:
             print(message.content)
             return True
@@ -154,7 +161,7 @@ def main() -> None:
 
         start_time = time.time()
         should_continue = run_conversation_turn(
-            client, messages, args.verbose, rate_limiter, start_time
+            client, messages, args.verbose, rate_limiter, start_time, args.working_directory
         )
 
         if not should_continue:

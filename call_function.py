@@ -37,10 +37,12 @@ FUNCTION_MAP: dict[str, Callable[..., str]] = {
 }
 
 
-def call_function(tool_call: Any, verbose: bool = False) -> dict:
+def call_function(
+    tool_call: Any, verbose: bool = False, working_directory: str = "."
+) -> dict:
     function_name = tool_call.function.name
     function_args = json.loads(tool_call.function.arguments or "{}")
-    function_args["working_directory"] = "."
+    function_args.setdefault("working_directory", working_directory)
     if verbose is True:
         print(f"-> Calling function: {function_name}({function_args}) <-")
     else:
