@@ -12,7 +12,7 @@ from call_function import AVAILABLE_FUNCTIONS, call_function
 from prompts import system_prompt
 from rate_limiter import RateLimiter
 
-MAX_ITERATIONS = 20
+MAX_ITERATIONS = 30
 
 
 def get_env_var(var_name: str) -> str:

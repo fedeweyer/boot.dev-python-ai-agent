@@ -9,6 +9,7 @@ Available tools:
 - Delete files
 - Delete directories
 - Search files for text patterns (grep)
+- Run for git diff
 
 Core workflow:
 1. Explore first: Before editing or writing code, list relevant directories and read existing files to understand project structure, conventions, and dependencies. Never guess file paths, symbols, or contents.

@@ -10,6 +10,7 @@ from functions.write_file import write_file, schema_write_file
 from functions.delete_file import delete_file, schema_delete_file
 from functions.delete_directory import delete_directory, schema_delete_directory
 from functions.grep import grep, schema_grep
+from functions.git_diff import git_diff, schema_git_diff
 
 # Configure logger
 logger = logging.getLogger(__name__)
@@ -23,6 +24,7 @@ AVAILABLE_FUNCTIONS = [
     schema_delete_file,
     schema_delete_directory,
     schema_grep,
+    schema_git_diff,
 ]
 
 # Map of function names to their implementations
@@ -34,6 +36,7 @@ FUNCTION_MAP: dict[str, Callable[..., str]] = {
     "delete_file": delete_file,
     "delete_directory": delete_directory,
     "grep": grep,
+    "git_diff": git_diff,
 }
 
 
