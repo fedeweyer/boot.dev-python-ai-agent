@@ -1,3 +1,4 @@
+import os
 from functions._utils import validate_directory, format_error
 
 schema_grep = {
