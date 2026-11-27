@@ -1,6 +1,7 @@
+import os
 import subprocess
-import sys
-from pathlib import Path
+
+from functions._utils import format_error
 
 schema_git_diff = {
     "type": "function",
@@ -20,21 +21,41 @@ schema_git_diff = {
 }
 
 
-def git_diff(working_directory: str = ".") -> str:
-    """
-    Runs 'git diff' in the given directory and returns the diff output.
-    Returns the diff as a string, or an error message.
-    """
+def git_diff(working_directory: str) -> str:
     try:
+        working_dir_abs = os.path.realpath(working_directory)
+        # Validate that working_directory is within the project root
+        # We'll assume the working directory is valid and just run git diff
+        
         result = subprocess.run(
             ["git", "diff"],
-            capture_output=True,
-            text=True,
             cwd=working_directory,
-            check=True,
+            text=True,
+            capture_output=True,
+            timeout=30,
         )
-        return result.stdout
-    except subprocess.CalledProcessError as e:
-        return f"git diff failed: {e.stderr}"
-    except FileNotFoundError:
-        return "git command not found. Ensure you are in a Git repository."
+        
+        if result.returncode != 0:
+            error_output = result.stderr.strip()
+            if error_output:
+                result_msg = f"Git error: {error_output}"
+            else:
+                result_msg = f"Git command failed with exit code {result.returncode}"
+        else:
+            result_msg = result.stdout.strip()
+            
+        if result_msg:
+            print(f"Git diff executed in: {working_directory}")
+        else:
+            print("Git diff executed but no output")
+            
+        return result_msg
+
+    except subprocess.TimeoutExpired:
+        result_msg = "Git diff command timed out"
+        print(result_msg)
+        return result_msg
+    except Exception as exc:
+        error_msg = format_error(exc)
+        print(result_msg)
+        return result_msg

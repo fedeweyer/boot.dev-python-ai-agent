@@ -1,5 +1,7 @@
-import os
 import shutil
+
+from functions._utils import validate_directory, format_error
+from functions.audit import log_file_operation
 
 schema_delete_directory = {
     "type": "function",
@@ -21,45 +23,22 @@ schema_delete_directory = {
 
 def delete_directory(working_directory: str, directory_path: str) -> str:
     try:
-        working_dir_abs = os.path.realpath(working_directory)
-        target_path = os.path.realpath(os.path.join(working_dir_abs, directory_path))
-
-        # Ensure the target path is within the permitted working directory
-        try:
-            is_within_working_dir = os.path.commonpath([working_dir_abs, target_path]) == working_dir_abs
-        except ValueError:
-            result = f'Error: Cannot delete "{directory_path}" as it is outside the permitted working directory'
-            print(result)
-            return result
-
-        if not is_within_working_dir:
-            result = f'Error: Cannot delete "{directory_path}" as it is outside the permitted working directory'
-            print(result)
-            return result
-
-        # Check if target exists
-        if not os.path.exists(target_path):
-            result = f'Error: Directory "{directory_path}" does not exist'
-            print(result)
-            return result
-
-        # Check if target is a directory
-        if not os.path.isdir(target_path):
-            result = f'Error: "{directory_path}" is not a directory'
-            print(result)
-            return result
+        target_path = validate_directory(working_directory, directory_path)
 
         # Delete the directory and all its contents
         shutil.rmtree(target_path)
         result = f'Successfully deleted directory "{directory_path}"'
         print(f'Directory deleted: {directory_path}')
+        log_file_operation("DELETE_DIRECTORY", directory_path, working_directory, success=True)
         return result
 
     except OSError as e:
         result = f"Error: failed to delete directory - {e}"
         print(result)
+        log_file_operation("DELETE_DIRECTORY", directory_path, working_directory, success=False, details=str(e))
         return result
-    except Exception as e:
-        result = f"Error: unexpected error deleting directory - {e}"
-        print(result)
-        return result
+    except Exception as exc:
+        error_msg = format_error(exc)
+        print(error_msg)
+        log_file_operation("DELETE_DIRECTORY", directory_path, working_directory, success=False, details=str(exc))
+        return error_msg

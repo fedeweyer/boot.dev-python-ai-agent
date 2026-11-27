@@ -1,5 +1,8 @@
 import os
 
+from functions._utils import validate_path, format_error
+from functions.audit import log_file_operation
+
 schema_write_file = {
     "type": "function",
     "function": {
@@ -24,33 +27,25 @@ schema_write_file = {
 
 def write_file(working_directory: str, file_path: str, content: str) -> str:
     try:
-        working_dir_abs = os.path.realpath(working_directory)
-        target_path = os.path.realpath(os.path.join(working_dir_abs, file_path))
-
-        # Ensure the target path is within the permitted working directory
-        # os.path.commonpath raises ValueError on Windows if paths are on different drives
-        try:
-            is_within_working_dir = os.path.commonpath([working_dir_abs, target_path]) == working_dir_abs
-        except ValueError:
-            result = f'Error: Cannot write to "{file_path}" as it is outside the permitted working directory'
-            print(result)
-            return result
-
-        if not is_within_working_dir:
-            result = f'Error: Cannot write to "{file_path}" as it is outside the permitted working directory'
-            print(result)
-            return result
+        target_path = validate_path(working_directory, file_path)
 
         # Check if target is a directory
-        if os.path.isdir(target_path):
+        if target_path.is_dir():
             result = f'Error: Cannot write to "{file_path}" as it is a directory'
             print(result)
+            log_file_operation(
+                "WRITE",
+                file_path,
+                working_directory,
+                success=False,
+                details="Target path is a directory",
+            )
             return result
 
         # Create parent directories if they don't exist
-        parent_dir = os.path.dirname(target_path)
-        if parent_dir:
-            os.makedirs(parent_dir, exist_ok=True)
+        parent_dir = target_path.parent
+        if str(parent_dir) != str(target_path):
+            parent_dir.mkdir(parents=True, exist_ok=True)
 
         # Write the file
         with open(target_path, "w") as f:
@@ -58,13 +53,16 @@ def write_file(working_directory: str, file_path: str, content: str) -> str:
 
         result = f'Successfully wrote to "{file_path}" ({len(content)} characters written)'
         print(f'File wrote: {file_path}')
+        log_file_operation("WRITE", file_path, working_directory, success=True)
         return result
 
     except OSError as e:
         result = f"Error: failed to write file - {e}"
         print(result)
+        log_file_operation("WRITE", file_path, working_directory, success=False, details=str(e))
         return result
-    except Exception as e:
-        result = f"Error: unexpected error writing file - {e}"
-        print(result)
-        return result
+    except Exception as exc:
+        error_msg = format_error(exc)
+        print(error_msg)
+        log_file_operation("WRITE", file_path, working_directory, success=False, details=str(exc))
+        return error_msg

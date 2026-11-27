@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+from functions._utils import validate_directory, format_error
+
 schema_get_files_info = {
     "type": "function",
     "function": {
@@ -21,22 +23,10 @@ schema_get_files_info = {
 
 def get_files_info(working_directory: str, directory: str = ".") -> str:
     try:
-        working_dir_abs = os.path.realpath(working_directory)
-        target_dir = os.path.realpath(os.path.join(working_dir_abs, directory))
-
-        # Ensure the target directory is within the allowed working directory
-        if not os.path.commonpath([working_dir_abs, target_dir]) == working_dir_abs:
-            error_msg = f'Error: Cannot list "{directory}" as it is outside the permitted working directory'
-            print(error_msg)
-            return error_msg
-
-        if not os.path.isdir(target_dir):
-            error_msg = f'Error: "{directory}" is not a directory'
-            print(error_msg)
-            return error_msg
+        target_dir = validate_directory(working_directory, directory)
 
         entries: list[str] = []
-        for entry in Path(target_dir).iterdir():
+        for entry in target_dir.iterdir():
             file_size = entry.stat().st_size
             is_dir = entry.is_dir()
             entries.append(f"- {entry.name}: file_size= {file_size} bytes, is_dir={is_dir}")
@@ -45,7 +35,7 @@ def get_files_info(working_directory: str, directory: str = ".") -> str:
         print(f"Listed files in: {directory}")
         return result
 
-    except Exception as exc:  # noqa: BLE001 – unexpected errors
-        error_msg = f"Error: failed to get_files_info – {exc}"
+    except Exception as exc:
+        error_msg = format_error(exc)
         print(error_msg)
         return error_msg

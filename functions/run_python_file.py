@@ -1,6 +1,7 @@
 import os
 import subprocess
-from typing import Any
+
+from functions._utils import validate_path, format_error
 
 schema_run_python_file = {
     "type": "function",
@@ -111,8 +112,7 @@ def run_python_file(
         result = f"Error: Invalid path operation - {e}"
         print(result)
         return result
-    except Exception as e:
-        # Catch any other exceptions
-        result = f"Error: executing Python file: {e}"
-        print(result)
-        return result
+    except Exception as exc:
+        error_msg = format_error(exc)
+        print(error_msg)
+        return error_msg

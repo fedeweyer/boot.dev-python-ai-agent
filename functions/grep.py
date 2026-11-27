@@ -1,4 +1,4 @@
-import os
+from functions._utils import validate_directory, format_error
 
 schema_grep = {
     "type": "function",
@@ -27,28 +27,14 @@ schema_grep = {
 }
 
 
-def grep(working_directory: str, pattern: str, directory: str = ".", file_extension: str | None = None) -> str:
+def grep(
+    working_directory: str,
+    pattern: str,
+    directory: str = ".",
+    file_extension: str | None = None,
+) -> str:
     try:
-        working_dir_abs = os.path.realpath(working_directory)
-        target_dir = os.path.realpath(os.path.join(working_dir_abs, directory))
-
-        # Ensure the target directory is within the allowed working directory
-        try:
-            is_within_working_dir = os.path.commonpath([working_dir_abs, target_dir]) == working_dir_abs
-        except ValueError:
-            result = f'Error: Cannot search in "{directory}" as it is outside the permitted working directory'
-            print(result)
-            return result
-
-        if not is_within_working_dir:
-            result = f'Error: Cannot search in "{directory}" as it is outside the permitted working directory'
-            print(result)
-            return result
-
-        if not os.path.isdir(target_dir):
-            result = f'Error: "{directory}" is not a directory'
-            print(result)
-            return result
+        target_dir = validate_directory(working_directory, directory)
 
         if not pattern:
             result = "Error: No search pattern provided"
@@ -65,7 +51,7 @@ def grep(working_directory: str, pattern: str, directory: str = ".", file_extens
                     with open(file_path, "r", errors="ignore") as f:
                         for line_num, line in enumerate(f, 1):
                             if pattern in line:
-                                rel_path = os.path.relpath(file_path, working_dir_abs)
+                                rel_path = os.path.relpath(file_path, os.path.realpath(working_directory))
                                 matches.append(f"{rel_path}:{line_num}: {line.rstrip()}")
                 except (UnicodeDecodeError, PermissionError, OSError):
                     # Skip binary files or files with permission issues
@@ -79,7 +65,7 @@ def grep(working_directory: str, pattern: str, directory: str = ".", file_extens
         print(f"Grep search completed in: {directory}")
         return result
 
-    except Exception as exc:  # noqa: BLE001 – unexpected errors
-        error_msg = f"Error: failed to perform grep search – {exc}"
+    except Exception as exc:
+        error_msg = format_error(exc)
         print(error_msg)
         return error_msg
